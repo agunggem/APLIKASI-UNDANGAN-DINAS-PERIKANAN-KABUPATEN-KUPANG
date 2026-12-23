@@ -1,0 +1,371 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function authEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser()
+        && authEmail() == 'agunggem64@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateString(val) {
+      return val is string
+        && val.size() <= 20
+        && val.matches('^(\\d{4}-\\d{2}-\\d{2})?$');
+    }
+
+    function isValidEmailString(val) {
+      return val is string
+        && val.size() >= 5
+        && val.size() <= 160
+        && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isRegisteredOpdAdmin() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function getAdminOpd() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.opd;
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS (SYNCHRONIZED WITH firebase-blueprint.json)
+    // =========================================================================
+    function isValidAdminInvite(data) {
+      return data.keys().hasAll(['email', 'name', 'opd', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'name', 'opd', 'createdBy', 'createdAt'])
+        && isValidEmailString(data.email)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.opd is string && data.opd.size() >= 2 && data.opd.size() <= 160
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'opd', 'role', 'inviteId', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'name', 'opd', 'role', 'inviteId', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && isValidEmailString(data.email)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.opd is string && data.opd.size() >= 2 && data.opd.size() <= 160
+        && data.role == 'admin_dinas'
+        && isValidId(data.inviteId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInvitation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerEmail', 'opd', 'status', 'alamatKop', 'nomor',
+          'sifat', 'lampiran', 'hal', 'tanggalSurat', 'tujuan', 'acara',
+          'tanggalRapat', 'jam', 'tempat', 'dokumen', 'cp', 'tipeTtd',
+          'jabatanTtd', 'namaTtd', 'pangkatTtd', 'nipTtd',
+          'emailSubjectTemplate', 'waTemplate', 'participantCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerEmail', 'opd', 'status', 'alamatKop', 'nomor',
+          'sifat', 'lampiran', 'hal', 'tanggalSurat', 'tujuan', 'acara',
+          'tanggalRapat', 'jam', 'tempat', 'dokumen', 'cp', 'tipeTtd',
+          'jabatanTtd', 'namaTtd', 'pangkatTtd', 'nipTtd',
+          'emailSubjectTemplate', 'waTemplate', 'participantCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isValidEmailString(data.ownerEmail)
+        && data.opd is string && data.opd.size() >= 1 && data.opd.size() <= 160
+        && data.status in ['draft', 'published', 'archived']
+        && data.alamatKop is string && data.alamatKop.size() <= 240
+        && data.nomor is string && data.nomor.size() <= 80
+        && data.sifat is string && data.sifat.size() <= 60
+        && data.lampiran is string && data.lampiran.size() <= 80
+        && data.hal is string && data.hal.size() <= 200
+        && isValidDateString(data.tanggalSurat)
+        && data.tujuan is string && data.tujuan.size() <= 300
+        && data.acara is string && data.acara.size() <= 240
+        && isValidDateString(data.tanggalRapat)
+        && data.jam is string && data.jam.size() <= 80
+        && data.tempat is string && data.tempat.size() <= 240
+        && data.dokumen is string && data.dokumen.size() <= 240
+        && data.cp is string && data.cp.size() <= 160
+        && data.tipeTtd in ['asn', 'bupati']
+        && data.jabatanTtd is string && data.jabatanTtd.size() <= 160
+        && data.namaTtd is string && data.namaTtd.size() <= 160
+        && data.pangkatTtd is string && data.pangkatTtd.size() <= 120
+        && data.nipTtd is string && data.nipTtd.size() <= 60
+        && data.emailSubjectTemplate is string && data.emailSubjectTemplate.size() <= 240
+        && data.waTemplate is string && data.waTemplate.size() <= 1500
+        && data.participantCount is int && data.participantCount >= 0 && data.participantCount <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidParticipant(data, invitationId) {
+      return data.keys().hasAll([
+          'invitationId', 'ownerId', 'nama', 'instansi', 'wa', 'email',
+          'status', 'signaturePath', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'invitationId', 'ownerId', 'nama', 'instansi', 'wa', 'email',
+          'status', 'signaturePath', 'createdAt', 'updatedAt'
+        ])
+        && data.invitationId == invitationId
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 140
+        && data.instansi is string && data.instansi.size() <= 160
+        && data.wa is string && data.wa.size() >= 1 && data.wa.size() <= 30
+        && data.email is string && data.email.size() <= 160
+        && data.status in ['Belum', 'Hadir', 'Tidak']
+        && data.signaturePath is string && data.signaturePath.size() <= 16000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION 1: /adminInvites/{inviteId}
+    // =========================================================================
+    match /adminInvites/{inviteId} {
+      allow get: if isVerifiedUser()
+        && isValidId(inviteId)
+        && (isSuperAdmin() || existing().email.lower() == authEmail());
+
+      allow list: if isVerifiedUser()
+        && (isSuperAdmin() || resource.data.email == authEmail());
+
+      allow create: if isSuperAdmin()
+        && isValidId(inviteId)
+        && isValidAdminInvite(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isSuperAdmin()
+        && isValidId(inviteId)
+        && isValidAdminInvite(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'opd']);
+
+      allow delete: if isSuperAdmin() && isValidId(inviteId);
+    }
+
+    // =========================================================================
+    // COLLECTION 2: /admins/{userId}
+    // =========================================================================
+    match /admins/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && (isSuperAdmin() || request.auth.uid == userId);
+
+      allow list: if isSuperAdmin();
+
+      // Only Super Admin OR the invited verified user claiming their exact invite
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidAdminProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && (
+          isSuperAdmin() || (
+            request.auth.uid == userId
+            && incoming().email.lower() == authEmail()
+            && exists(/databases/$(database)/documents/adminInvites/$(incoming().inviteId))
+            && get(/databases/$(database)/documents/adminInvites/$(incoming().inviteId)).data.email.lower() == authEmail()
+            && get(/databases/$(database)/documents/adminInvites/$(incoming().inviteId)).data.opd == incoming().opd
+          )
+        );
+
+      // Only Super Admin can alter OPD or admin display metadata
+      allow update: if isSuperAdmin()
+        && isValidId(userId)
+        && isValidAdminProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().inviteId == existing().inviteId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'opd']);
+
+      allow delete: if isSuperAdmin() && isValidId(userId);
+    }
+
+    // =========================================================================
+    // COLLECTION 3: /invitations/{invitationId}
+    // =========================================================================
+    match /invitations/{invitationId} {
+      allow get: if isVerifiedUser()
+        && isValidId(invitationId)
+        && (
+          isSuperAdmin()
+          || (existing().ownerId == request.auth.uid && isRegisteredOpdAdmin())
+        );
+
+      allow list: if isVerifiedUser()
+        && (
+          isSuperAdmin()
+          || (resource.data.ownerId == request.auth.uid && isRegisteredOpdAdmin())
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(invitationId)
+        && isValidInvitation(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().ownerEmail.lower() == authEmail()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin()
+          || (isRegisteredOpdAdmin() && incoming().opd == getAdminOpd())
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(invitationId)
+        && isValidInvitation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Super Admin full control (can also edit OPD or unarchive)
+          (
+            isSuperAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'opd', 'status', 'alamatKop', 'nomor', 'sifat', 'lampiran', 'hal',
+              'tanggalSurat', 'tujuan', 'acara', 'tanggalRapat', 'jam', 'tempat',
+              'dokumen', 'cp', 'tipeTtd', 'jabatanTtd', 'namaTtd', 'pangkatTtd',
+              'nipTtd', 'emailSubjectTemplate', 'waTemplate', 'participantCount',
+              'updatedAt'
+            ])
+          )
+          // Tier 2: Owner OPD Admin edit action (OPD locked, terminal 'archived' locked)
+          || (
+            isRegisteredOpdAdmin()
+            && existing().ownerId == request.auth.uid
+            && existing().status != 'archived'
+            && incoming().opd == existing().opd
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'alamatKop', 'nomor', 'sifat', 'lampiran', 'hal',
+              'tanggalSurat', 'tujuan', 'acara', 'tanggalRapat', 'jam', 'tempat',
+              'dokumen', 'cp', 'tipeTtd', 'jabatanTtd', 'namaTtd', 'pangkatTtd',
+              'nipTtd', 'emailSubjectTemplate', 'waTemplate', 'participantCount',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(invitationId)
+        && (
+          isSuperAdmin()
+          || (isRegisteredOpdAdmin() && existing().ownerId == request.auth.uid && existing().status != 'archived')
+        );
+
+      // =======================================================================
+      // SUBCOLLECTION 3A: /invitations/{invitationId}/participants/{participantId}
+      // Pillar 1 Master Gate: Always verifies parent invitation via get()
+      // =======================================================================
+      match /participants/{participantId} {
+        function parentInvPath() {
+          return /databases/$(database)/documents/invitations/$(invitationId);
+        }
+
+        function parentInvExists() {
+          return exists(parentInvPath());
+        }
+
+        function parentInv() {
+          return get(parentInvPath()).data;
+        }
+
+        function canAccessParent() {
+          return parentInvExists() && (
+            isSuperAdmin()
+            || (isRegisteredOpdAdmin() && parentInv().ownerId == request.auth.uid)
+          );
+        }
+
+        allow get: if isVerifiedUser()
+          && isValidId(invitationId)
+          && isValidId(participantId)
+          && canAccessParent();
+
+        allow list: if isVerifiedUser()
+          && isValidId(invitationId)
+          && (
+            isSuperAdmin()
+            || (isRegisteredOpdAdmin() && resource.data.ownerId == request.auth.uid && canAccessParent())
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(invitationId)
+          && isValidId(participantId)
+          && isValidParticipant(incoming(), invitationId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && canAccessParent()
+          && incoming().ownerId == parentInv().ownerId
+          && (isSuperAdmin() || parentInv().status != 'archived');
+
+        allow update: if isVerifiedUser()
+          && isValidId(invitationId)
+          && isValidId(participantId)
+          && isValidParticipant(incoming(), invitationId)
+          && incoming().invitationId == existing().invitationId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && canAccessParent()
+          && (isSuperAdmin() || parentInv().status != 'archived')
+          && (
+            // Action 1: Update participant contact details
+            incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'instansi', 'wa', 'email', 'updatedAt'])
+            // Action 2: Update RSVP attendance status
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            // Action 3: Capture digital signature and mark Hadir
+            || incoming().diff(existing()).affectedKeys().hasOnly(['signaturePath', 'status', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(invitationId)
+          && isValidId(participantId)
+          && canAccessParent()
+          && (isSuperAdmin() || parentInv().status != 'archived');
+      }
+    }
+  }
+}

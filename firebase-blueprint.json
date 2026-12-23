@@ -1,0 +1,353 @@
+{
+  "entities": {
+    "AdminInvite": {
+      "title": "AdminInvite",
+      "description": "Pre-authorized OPD administrator invitation created by Super Admin.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "description": "Lowercase Google account email of the authorized OPD admin."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Full display name of the OPD admin."
+        },
+        "opd": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Locked OPD / Dinas name assigned to this administrator."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the Super Admin who created the invite."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the invite was created."
+        }
+      },
+      "required": ["email", "name", "opd", "createdBy", "createdAt"]
+    },
+    "AdminProfile": {
+      "title": "AdminProfile",
+      "description": "Claimed active RBAC profile for an OPD administrator keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Verified Google account email."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Administrator display name."
+        },
+        "opd": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Assigned OPD name locked from the Super Admin invite."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin_dinas"],
+          "description": "Assigned RBAC role."
+        },
+        "inviteId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference ID of the matching AdminInvite document."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was claimed."
+        }
+      },
+      "required": ["uid", "email", "name", "opd", "role", "inviteId", "createdAt"]
+    },
+    "Invitation": {
+      "title": "Invitation",
+      "description": "Official Pemkab Kupang meeting invitation letter, messaging templates, and archive metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the creator."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Verified email of the creator."
+        },
+        "opd": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Name of the issuing OPD / Dinas."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published", "archived"],
+          "description": "Lifecycle status of the invitation."
+        },
+        "alamatKop": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Letterhead address."
+        },
+        "nomor": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Official letter reference number."
+        },
+        "sifat": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Letter classification (e.g. Penting, Segera)."
+        },
+        "lampiran": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Attachment summary."
+        },
+        "hal": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Letter subject."
+        },
+        "tanggalSurat": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "description": "Letter date in YYYY-MM-DD format."
+        },
+        "tujuan": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Addressee list text."
+        },
+        "acara": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Main meeting agenda."
+        },
+        "tanggalRapat": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "description": "Meeting date in YYYY-MM-DD format."
+        },
+        "jam": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Meeting time (WITA)."
+        },
+        "tempat": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Specific meeting venue."
+        },
+        "dokumen": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional required documents."
+        },
+        "cp": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Contact person."
+        },
+        "tipeTtd": {
+          "type": "string",
+          "enum": ["asn", "bupati"],
+          "description": "Signatory format type."
+        },
+        "jabatanTtd": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Signatory job title."
+        },
+        "namaTtd": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Signatory full name."
+        },
+        "pangkatTtd": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "ASN rank and grade."
+        },
+        "nipTtd": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "ASN civil servant ID."
+        },
+        "emailSubjectTemplate": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Template for automated email subject."
+        },
+        "waTemplate": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Template for WhatsApp and email message body."
+        },
+        "participantCount": {
+          "type": "number",
+          "description": "Tracked count of participants in the subcollection."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerEmail",
+        "opd",
+        "status",
+        "alamatKop",
+        "nomor",
+        "sifat",
+        "lampiran",
+        "hal",
+        "tanggalSurat",
+        "tujuan",
+        "acara",
+        "tanggalRapat",
+        "jam",
+        "tempat",
+        "dokumen",
+        "cp",
+        "tipeTtd",
+        "jabatanTtd",
+        "namaTtd",
+        "pangkatTtd",
+        "nipTtd",
+        "emailSubjectTemplate",
+        "waTemplate",
+        "participantCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "Invited meeting participant with RSVP status and vector digital signature path.",
+      "type": "object",
+      "properties": {
+        "invitationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent invitation document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Owner UID matching parent invitation."
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Participant full name."
+        },
+        "instansi": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Organization or job position."
+        },
+        "wa": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30,
+          "description": "WhatsApp phone number."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional participant email."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Belum", "Hadir", "Tidak"],
+          "description": "Attendance confirmation status."
+        },
+        "signaturePath": {
+          "type": "string",
+          "maxLength": 16000,
+          "description": "Compact SVG stroke path string for crisp vector digital signature."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update."
+        }
+      },
+      "required": [
+        "invitationId",
+        "ownerId",
+        "nama",
+        "instansi",
+        "wa",
+        "email",
+        "status",
+        "signaturePath",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/adminInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/AdminInvite" },
+      "description": "Super Admin managed allowlist of authorized OPD administrator emails and locked OPDs."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminProfile" },
+      "description": "Active RBAC profile claimed by a verified OPD admin via their matching AdminInvite."
+    },
+    "/invitations/{invitationId}": {
+      "schema": { "$ref": "#/entities/Invitation" },
+      "description": "Official meeting invitations and archive records owned by authorized admins."
+    },
+    "/invitations/{invitationId}/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/Participant" },
+      "description": "Participants, attendance status, and vector digital signatures scoped to a parent invitation."
+    }
+  }
+}
